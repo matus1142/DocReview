@@ -1,0 +1,1930 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>DocReview — Document Review System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
+<style>
+/* ── CSS Variables ─────────────────────────────────────────────────── */
+:root {
+  --bg-base:        #0d1117;
+  --bg-surface:     #161b22;
+  --bg-elevated:    #1c2128;
+  --bg-hover:       #222830;
+  --bg-card:        #1a2130;
+  --border:         #30363d;
+  --border-light:   #21262d;
+  --text-primary:   #e6edf3;
+  --text-secondary: #8b949e;
+  --text-muted:     #484f58;
+  --accent:         #00d4aa;
+  --accent-dim:     #00d4aa22;
+  --accent-hover:   #00f0c0;
+  --red:            #f85149;
+  --red-dim:        #f8514918;
+  --yellow:         #e3b341;
+  --yellow-dim:     #e3b34118;
+  --blue:           #58a6ff;
+  --blue-dim:       #58a6ff18;
+  --green:          #3fb950;
+  --green-dim:      #3fb95018;
+  --purple:         #bc8cff;
+  --radius-sm:      4px;
+  --radius:         8px;
+  --radius-lg:      12px;
+  --shadow:         0 4px 24px rgba(0,0,0,0.4);
+  --shadow-lg:      0 8px 48px rgba(0,0,0,0.6);
+  --sidebar-w:      260px;
+  --font-mono:      'JetBrains Mono', monospace;
+  --font-sans:      'Inter', sans-serif;
+  --transition:     0.18s ease;
+}
+
+/* ── Reset & Base ──────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body {
+  font-family: var(--font-sans);
+  background: var(--bg-base);
+  color: var(--text-primary);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+a { color: inherit; text-decoration: none; }
+button { cursor: pointer; font-family: inherit; }
+textarea, input { font-family: inherit; }
+img { max-width: 100%; display: block; }
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+/* ── Layout ────────────────────────────────────────────────────────── */
+.app { display: flex; height: 100vh; overflow: hidden; }
+
+/* ── Sidebar ───────────────────────────────────────────────────────── */
+.sidebar {
+  width: var(--sidebar-w);
+  min-width: var(--sidebar-w);
+  background: var(--bg-surface);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.sidebar-header {
+  padding: 20px 16px 16px;
+  border-bottom: 1px solid var(--border-light);
+  flex-shrink: 0;
+}
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.logo-icon {
+  width: 30px;
+  height: 30px;
+  background: linear-gradient(135deg, var(--accent), #00a884);
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+}
+.logo-text {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  color: var(--text-primary);
+}
+.logo-text span { color: var(--accent); }
+
+.btn-new-workspace {
+  width: 100%;
+  background: var(--accent);
+  color: #000;
+  border: none;
+  border-radius: var(--radius);
+  padding: 9px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: background var(--transition), transform var(--transition);
+}
+.btn-new-workspace:hover { background: var(--accent-hover); transform: translateY(-1px); }
+.btn-new-workspace:active { transform: translateY(0); }
+
+.sidebar-search {
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border-light);
+  flex-shrink: 0;
+}
+.sidebar-search input {
+  width: 100%;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 7px 10px;
+  font-size: 12px;
+  color: var(--text-primary);
+  outline: none;
+  transition: border-color var(--transition);
+}
+.sidebar-search input::placeholder { color: var(--text-muted); }
+.sidebar-search input:focus { border-color: var(--accent); }
+
+.sidebar-label {
+  padding: 12px 16px 6px;
+  font-size: 10px;
+  font-family: var(--font-mono);
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  flex-shrink: 0;
+}
+
+.workspace-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 4px 8px 16px;
+}
+.workspace-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 10px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: background var(--transition);
+  margin-bottom: 1px;
+  position: relative;
+}
+.workspace-item:hover { background: var(--bg-hover); }
+.workspace-item.active {
+  background: var(--accent-dim);
+  border-left: 2px solid var(--accent);
+  padding-left: 8px;
+}
+.ws-icon {
+  width: 20px;
+  height: 20px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  flex-shrink: 0;
+  color: var(--text-secondary);
+}
+.workspace-item.active .ws-icon {
+  background: var(--accent-dim);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.ws-name {
+  flex: 1;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--text-secondary);
+}
+.workspace-item.active .ws-name { color: var(--text-primary); }
+.ws-badge {
+  font-size: 10px;
+  font-family: var(--font-mono);
+  background: var(--bg-elevated);
+  color: var(--text-muted);
+  padding: 2px 5px;
+  border-radius: 3px;
+  border: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.workspace-item.active .ws-badge {
+  background: var(--accent-dim);
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.no-workspaces {
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 12px;
+  padding: 32px 16px;
+}
+.no-workspaces .icon { font-size: 32px; margin-bottom: 8px; }
+
+/* ── Autosave Status ───────────────────────────────────────────────── */
+.sidebar-footer {
+  padding: 12px 16px;
+  border-top: 1px solid var(--border-light);
+  flex-shrink: 0;
+}
+.autosave-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-family: var(--font-mono);
+  color: var(--text-muted);
+}
+.autosave-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--text-muted);
+  flex-shrink: 0;
+  transition: background 0.3s;
+}
+.autosave-dot.saved { background: var(--green); }
+.autosave-dot.saving { background: var(--yellow); animation: pulse 1s infinite; }
+.autosave-dot.dirty { background: var(--red); }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+/* ── Main Content ──────────────────────────────────────────────────── */
+.main {
+  flex: 1;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-base);
+}
+
+/* ── Home View ─────────────────────────────────────────────────────── */
+#view-home {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+}
+.home-header {
+  padding: 32px 40px 24px;
+  border-bottom: 1px solid var(--border-light);
+  flex-shrink: 0;
+}
+.home-title {
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 4px;
+}
+.home-subtitle {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.home-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 32px 40px;
+}
+.workspace-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
+}
+.ws-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  cursor: pointer;
+  transition: border-color var(--transition), transform var(--transition), box-shadow var(--transition);
+  position: relative;
+  overflow: hidden;
+}
+.ws-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%; height: 2px;
+  background: linear-gradient(90deg, var(--accent), transparent);
+  opacity: 0;
+  transition: opacity var(--transition);
+}
+.ws-card:hover {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow);
+}
+.ws-card:hover::before { opacity: 1; }
+.ws-card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.ws-card-name {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.3;
+  flex: 1;
+  padding-right: 8px;
+}
+.ws-card-actions {
+  display: flex;
+  gap: 4px;
+  opacity: 0;
+  transition: opacity var(--transition);
+}
+.ws-card:hover .ws-card-actions { opacity: 1; }
+.btn-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  transition: all var(--transition);
+}
+.btn-icon:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-dim); }
+.btn-icon.danger:hover { border-color: var(--red); color: var(--red); background: var(--red-dim); }
+.ws-card-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 14px;
+}
+.meta-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.meta-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  width: 52px;
+  flex-shrink: 0;
+}
+.meta-value { color: var(--text-secondary); }
+.ws-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-light);
+}
+.ws-card-points {
+  font-size: 12px;
+  font-family: var(--font-mono);
+  color: var(--text-muted);
+}
+.ws-card-date {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+.empty-state {
+  text-align: center;
+  padding: 80px 40px;
+  color: var(--text-muted);
+}
+.empty-icon { font-size: 48px; margin-bottom: 16px; opacity: 0.5; }
+.empty-title { font-size: 18px; font-weight: 600; color: var(--text-secondary); margin-bottom: 8px; }
+.empty-desc { font-size: 14px; margin-bottom: 24px; }
+.btn-primary {
+  background: var(--accent);
+  color: #000;
+  border: none;
+  border-radius: var(--radius);
+  padding: 10px 20px;
+  font-size: 13px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: background var(--transition), transform var(--transition);
+  cursor: pointer;
+}
+.btn-primary:hover { background: var(--accent-hover); transform: translateY(-1px); }
+.btn-secondary {
+  background: transparent;
+  color: var(--text-secondary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 9px 16px;
+  font-size: 13px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: all var(--transition);
+  cursor: pointer;
+}
+.btn-secondary:hover { border-color: var(--text-secondary); color: var(--text-primary); background: var(--bg-elevated); }
+.btn-danger {
+  background: transparent;
+  color: var(--red);
+  border: 1px solid var(--red);
+  border-radius: var(--radius);
+  padding: 9px 16px;
+  font-size: 13px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: all var(--transition);
+  cursor: pointer;
+}
+.btn-danger:hover { background: var(--red-dim); }
+
+/* ── Workspace Detail View ─────────────────────────────────────────── */
+#view-workspace {
+  display: none;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+}
+#view-workspace.active { display: flex; }
+#view-home.hidden { display: none; }
+
+.ws-detail-header {
+  padding: 20px 32px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-surface);
+  flex-shrink: 0;
+}
+.ws-detail-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.btn-back {
+  width: 32px; height: 32px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-secondary);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px;
+  transition: all var(--transition);
+  cursor: pointer;
+}
+.btn-back:hover { border-color: var(--text-secondary); color: var(--text-primary); }
+.ws-detail-name-wrap { flex: 1; display: flex; align-items: center; gap: 8px; }
+.ws-detail-name {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+.ws-detail-name-input {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text-primary);
+  background: var(--bg-elevated);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-sm);
+  padding: 4px 10px;
+  outline: none;
+  display: none;
+}
+.ws-header-actions { display: flex; gap: 8px; align-items: center; }
+
+.ws-meta-row {
+  display: flex;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+.ws-meta-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 6px 12px;
+}
+.ws-meta-label {
+  font-size: 10px;
+  font-family: var(--font-mono);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--text-muted);
+}
+.ws-meta-val {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+.ws-meta-input {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-primary);
+  background: transparent;
+  border: none;
+  outline: none;
+  min-width: 120px;
+}
+
+.ws-detail-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 24px 32px;
+}
+.rp-list-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+.rp-list-title {
+  font-size: 14px;
+  font-family: var(--font-mono);
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.rp-count {
+  font-size: 12px;
+  font-family: var(--font-mono);
+  color: var(--text-muted);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  padding: 2px 8px;
+  border-radius: 10px;
+  margin-left: 8px;
+}
+
+/* ── Revise Point Cards ─────────────────────────────────────────────── */
+.rp-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  margin-bottom: 12px;
+  overflow: hidden;
+  transition: border-color var(--transition);
+}
+.rp-card:hover { border-color: var(--border); }
+.rp-card.expanded { border-color: var(--accent); }
+
+.rp-card-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px;
+  cursor: pointer;
+  user-select: none;
+  transition: background var(--transition);
+}
+.rp-card-header:hover { background: var(--bg-hover); }
+.rp-num {
+  font-size: 11px;
+  font-family: var(--font-mono);
+  font-weight: 600;
+  color: var(--text-muted);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  padding: 2px 7px;
+  border-radius: 4px;
+  flex-shrink: 0;
+  min-width: 36px;
+  text-align: center;
+}
+.rp-title-text {
+  flex: 1;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+.status-badge {
+  font-size: 10px;
+  font-family: var(--font-mono);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 3px 8px;
+  border-radius: 4px;
+  flex-shrink: 0;
+  border: 1px solid;
+}
+.status-badge.waiting_revise {
+  background: var(--yellow-dim);
+  color: var(--yellow);
+  border-color: var(--yellow);
+}
+.status-badge.waiting_review {
+  background: var(--blue-dim);
+  color: var(--blue);
+  border-color: var(--blue);
+}
+.status-badge.done {
+  background: var(--green-dim);
+  color: var(--green);
+  border-color: var(--green);
+}
+.rp-chevron {
+  color: var(--text-muted);
+  font-size: 12px;
+  transition: transform var(--transition);
+  flex-shrink: 0;
+}
+.rp-card.expanded .rp-chevron { transform: rotate(180deg); }
+
+.rp-card-body {
+  display: none;
+  border-top: 1px solid var(--border-light);
+  animation: slideDown 0.18s ease;
+}
+.rp-card.expanded .rp-card-body { display: block; }
+@keyframes slideDown { from{opacity:0;transform:translateY(-6px)} to{opacity:1;transform:translateY(0)} }
+
+.rp-body-inner { padding: 20px 18px; }
+.rp-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+.rp-title-edit {
+  flex: 1;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 8px 12px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-primary);
+  outline: none;
+  transition: border-color var(--transition);
+  min-width: 200px;
+}
+.rp-title-edit:focus { border-color: var(--accent); }
+.status-select {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 8px 12px;
+  font-size: 12px;
+  font-family: var(--font-mono);
+  font-weight: 600;
+  color: var(--text-primary);
+  outline: none;
+  cursor: pointer;
+  transition: border-color var(--transition);
+}
+.status-select:focus { border-color: var(--accent); }
+
+.rp-sections {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+@media (max-width: 900px) { .rp-sections { grid-template-columns: 1fr; } }
+
+.rp-section {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius);
+  padding: 16px;
+}
+.rp-section-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border-light);
+}
+.rp-section-icon {
+  width: 28px; height: 28px;
+  border-radius: 6px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px;
+  flex-shrink: 0;
+}
+.rp-section-icon.reviewer { background: var(--blue-dim); color: var(--blue); border: 1px solid var(--blue); }
+.rp-section-icon.reviser { background: var(--purple); color: #fff; border: 1px solid var(--purple); font-size: 11px; }
+.rp-section-title {
+  font-size: 12px;
+  font-family: var(--font-mono);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-secondary);
+}
+.rp-section-person {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--text-muted);
+  font-style: italic;
+}
+.rp-section-date {
+  font-size: 10px;
+  font-family: var(--font-mono);
+  color: var(--text-muted);
+  margin-bottom: 8px;
+}
+
+.comment-textarea {
+  width: 100%;
+  background: var(--bg-base);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  font-size: 13px;
+  color: var(--text-primary);
+  outline: none;
+  resize: vertical;
+  min-height: 90px;
+  line-height: 1.5;
+  transition: border-color var(--transition);
+  margin-bottom: 12px;
+}
+.comment-textarea:focus { border-color: var(--accent); }
+.comment-textarea::placeholder { color: var(--text-muted); }
+
+/* ── Image Zone ─────────────────────────────────────────────────────── */
+.img-zone {
+  border: 1.5px dashed var(--border);
+  border-radius: var(--radius-sm);
+  padding: 12px;
+  text-align: center;
+  cursor: pointer;
+  transition: all var(--transition);
+  margin-bottom: 10px;
+  position: relative;
+}
+.img-zone:hover, .img-zone.dragover {
+  border-color: var(--accent);
+  background: var(--accent-dim);
+}
+.img-zone input[type=file] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  width: 100%;
+  height: 100%;
+}
+.img-zone-text {
+  font-size: 11px;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+.img-zone-text strong { color: var(--text-secondary); display: block; margin-bottom: 2px; }
+.paste-hint {
+  font-size: 10px;
+  font-family: var(--font-mono);
+  color: var(--text-muted);
+  text-align: center;
+  margin-bottom: 10px;
+}
+.paste-hint kbd {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 1px 5px;
+  font-size: 10px;
+  color: var(--text-secondary);
+}
+
+.img-gallery {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.img-thumb {
+  position: relative;
+  width: 72px;
+  height: 72px;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  cursor: pointer;
+  transition: border-color var(--transition);
+  flex-shrink: 0;
+}
+.img-thumb:hover { border-color: var(--accent); }
+.img-thumb img {
+  width: 100%; height: 100%;
+  object-fit: cover;
+}
+.img-thumb-delete {
+  position: absolute;
+  top: 2px; right: 2px;
+  width: 18px; height: 18px;
+  background: rgba(0,0,0,0.75);
+  border: none;
+  border-radius: 50%;
+  color: var(--red);
+  font-size: 10px;
+  display: flex; align-items: center; justify-content: center;
+  opacity: 0;
+  transition: opacity var(--transition);
+  cursor: pointer;
+}
+.img-thumb:hover .img-thumb-delete { opacity: 1; }
+
+/* ── Revise Point Footer ────────────────────────────────────────────── */
+.rp-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 18px;
+  border-top: 1px solid var(--border-light);
+  background: var(--bg-base);
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.rp-timestamps {
+  display: flex;
+  gap: 16px;
+  font-size: 10px;
+  font-family: var(--font-mono);
+  color: var(--text-muted);
+}
+.rp-footer-actions { display: flex; gap: 8px; }
+.btn-save-rp {
+  background: var(--accent);
+  color: #000;
+  border: none;
+  border-radius: var(--radius-sm);
+  padding: 7px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  display: flex; align-items: center; gap: 5px;
+  transition: background var(--transition);
+  cursor: pointer;
+}
+.btn-save-rp:hover { background: var(--accent-hover); }
+
+/* ── Modal ─────────────────────────────────────────────────────────── */
+.modal-overlay {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.65);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 1000;
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.2s;
+  backdrop-filter: blur(4px);
+}
+.modal-overlay.active { opacity: 1; pointer-events: all; }
+.modal {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 28px;
+  width: 100%;
+  max-width: 440px;
+  box-shadow: var(--shadow-lg);
+  transform: translateY(10px);
+  transition: transform 0.2s;
+}
+.modal-overlay.active .modal { transform: translateY(0); }
+.modal-title {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.modal-close {
+  margin-left: auto;
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  font-size: 18px;
+  cursor: pointer;
+  transition: color var(--transition);
+  padding: 0;
+}
+.modal-close:hover { color: var(--text-primary); }
+.form-group { margin-bottom: 16px; }
+.form-label {
+  display: block;
+  font-size: 12px;
+  font-family: var(--font-mono);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-secondary);
+  margin-bottom: 6px;
+}
+.form-input {
+  width: 100%;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  font-size: 14px;
+  color: var(--text-primary);
+  outline: none;
+  transition: border-color var(--transition);
+}
+.form-input:focus { border-color: var(--accent); }
+.form-input::placeholder { color: var(--text-muted); }
+.form-error {
+  font-size: 11px;
+  color: var(--red);
+  margin-top: 5px;
+  display: none;
+}
+.form-error.visible { display: block; }
+.modal-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  margin-top: 24px;
+}
+
+/* ── Confirm Dialog ─────────────────────────────────────────────────── */
+.confirm-overlay {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.65);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 1100;
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.2s;
+  backdrop-filter: blur(4px);
+}
+.confirm-overlay.active { opacity: 1; pointer-events: all; }
+.confirm-box {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 24px 28px;
+  max-width: 360px;
+  width: 100%;
+  box-shadow: var(--shadow-lg);
+  transform: translateY(10px);
+  transition: transform 0.2s;
+}
+.confirm-overlay.active .confirm-box { transform: translateY(0); }
+.confirm-title {
+  font-size: 15px;
+  font-weight: 700;
+  margin-bottom: 8px;
+  color: var(--text-primary);
+}
+.confirm-msg {
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin-bottom: 20px;
+  line-height: 1.5;
+}
+.confirm-actions { display: flex; gap: 10px; justify-content: flex-end; }
+
+/* ── Image Lightbox ─────────────────────────────────────────────────── */
+.lightbox-overlay {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.9);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 2000;
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.2s;
+  cursor: zoom-out;
+}
+.lightbox-overlay.active { opacity: 1; pointer-events: all; }
+.lightbox-overlay img {
+  max-width: 90vw;
+  max-height: 90vh;
+  object-fit: contain;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-lg);
+}
+
+/* ── Toast ──────────────────────────────────────────────────────────── */
+.toast-container {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.toast {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px 16px;
+  font-size: 13px;
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-shadow: var(--shadow);
+  animation: toastIn 0.25s ease;
+  min-width: 240px;
+  max-width: 360px;
+}
+@keyframes toastIn { from{opacity:0;transform:translateY(12px)} to{opacity:1;transform:translateY(0)} }
+.toast.success { border-left: 3px solid var(--green); }
+.toast.error   { border-left: 3px solid var(--red); }
+.toast.info    { border-left: 3px solid var(--blue); }
+.toast-icon { font-size: 16px; flex-shrink: 0; }
+.toast-msg { flex: 1; line-height: 1.4; }
+
+/* ── Paste Zone Active Highlight ──────────────────────────────────── */
+.paste-active .img-zone { border-color: var(--accent); background: var(--accent-dim); }
+
+/* ── Scrollbar for workspace body ──────────────────────────────────── */
+.ws-detail-body::-webkit-scrollbar { width: 4px; }
+
+/* ── Loading Spinner ───────────────────────────────────────────────── */
+.spinner {
+  width: 16px; height: 16px;
+  border: 2px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.6s linear infinite;
+  flex-shrink: 0;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── Top Toolbar (workspace detail) ───────────────────────────────── */
+.ws-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ── Sidebar ────────────────────────────────────────── -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="logo">
+        <div class="logo-icon">📋</div>
+        <div class="logo-text">Doc<span>Review</span></div>
+      </div>
+      <button class="btn-new-workspace" onclick="openNewWorkspaceModal()">
+        <span>+</span> New Workspace
+      </button>
+    </div>
+    <div class="sidebar-search">
+      <input type="text" placeholder="Search workspaces…" id="sidebar-search" oninput="filterWorkspaces(this.value)" />
+    </div>
+    <div class="sidebar-label">Workspaces</div>
+    <div class="workspace-list" id="sidebar-list"></div>
+    <div class="sidebar-footer">
+      <div class="autosave-status">
+        <div class="autosave-dot saved" id="autosave-dot"></div>
+        <span id="autosave-label">All changes saved</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ── Main ──────────────────────────────────────────── -->
+  <main class="main">
+
+    <!-- Home View -->
+    <div id="view-home">
+      <div class="home-header">
+        <div class="home-title">All Workspaces</div>
+        <div class="home-subtitle">Select a workspace to start reviewing, or create a new one.</div>
+      </div>
+      <div class="home-body">
+        <div class="workspace-grid" id="home-grid"></div>
+      </div>
+    </div>
+
+    <!-- Workspace Detail View -->
+    <div id="view-workspace">
+      <div class="ws-detail-header">
+        <div class="ws-detail-top">
+          <button class="btn-back" onclick="goHome()" title="Back to workspaces">&#8592;</button>
+          <div class="ws-detail-name-wrap">
+            <div class="ws-detail-name" id="ws-detail-name"></div>
+            <input class="ws-detail-name-input" id="ws-detail-name-input" type="text" />
+          </div>
+          <div class="ws-toolbar">
+            <button class="btn-secondary" id="btn-edit-ws" onclick="toggleEditWorkspace()">✏️ Edit</button>
+            <button class="btn-secondary" id="btn-save-ws" style="display:none" onclick="saveWorkspace()">💾 Save</button>
+            <button class="btn-secondary" id="btn-cancel-ws" style="display:none" onclick="cancelEditWorkspace()">✕ Cancel</button>
+            <button class="btn-secondary" onclick="exportWorkspace()">⬇️ Export MD</button>
+            <button class="btn-danger" onclick="deleteWorkspacePrompt()">🗑 Delete</button>
+          </div>
+        </div>
+        <div class="ws-meta-row" id="ws-meta-row">
+          <div class="ws-meta-field">
+            <span class="ws-meta-label">Reviewer</span>
+            <span class="ws-meta-val" id="ws-meta-reviewer">—</span>
+            <input class="ws-meta-input" id="ws-input-reviewer" type="text" placeholder="Reviewer name" style="display:none" />
+          </div>
+          <div class="ws-meta-field">
+            <span class="ws-meta-label">Reviser</span>
+            <span class="ws-meta-val" id="ws-meta-reviser">—</span>
+            <input class="ws-meta-input" id="ws-input-reviser" type="text" placeholder="Reviser name" style="display:none" />
+          </div>
+        </div>
+      </div>
+
+      <div class="ws-detail-body">
+        <div class="rp-list-header">
+          <div style="display:flex;align-items:center;gap:0">
+            <span class="rp-list-title">Revise Points</span>
+            <span class="rp-count" id="rp-count">0</span>
+          </div>
+          <button class="btn-primary" onclick="addRevisePoint()">+ Add Revise Point</button>
+        </div>
+        <div id="rp-list"></div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- ── Modals ─────────────────────────────────────────── -->
+<div class="modal-overlay" id="modal-workspace" onclick="if(event.target===this)closeModal('modal-workspace')">
+  <div class="modal">
+    <div class="modal-title">
+      <span id="modal-ws-title">New Workspace</span>
+      <button class="modal-close" onclick="closeModal('modal-workspace')">✕</button>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Workspace Name *</label>
+      <input class="form-input" id="modal-ws-name" type="text" placeholder="e.g. Q4 Homepage Redesign" maxlength="120" oninput="clearModalError()" />
+      <div class="form-error" id="modal-ws-error"></div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Reviewer (1 person)</label>
+      <input class="form-input" id="modal-ws-reviewer" type="text" placeholder="Reviewer name" maxlength="80" />
+    </div>
+    <div class="form-group">
+      <label class="form-label">Reviser (1 person)</label>
+      <input class="form-input" id="modal-ws-reviser" type="text" placeholder="Reviser / person in charge" maxlength="80" />
+    </div>
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="closeModal('modal-workspace')">Cancel</button>
+      <button class="btn-primary" onclick="submitWorkspaceModal()">Create Workspace</button>
+    </div>
+  </div>
+</div>
+
+<!-- Confirm Dialog -->
+<div class="confirm-overlay" id="confirm-overlay">
+  <div class="confirm-box">
+    <div class="confirm-title" id="confirm-title">Confirm</div>
+    <div class="confirm-msg" id="confirm-msg">Are you sure?</div>
+    <div class="confirm-actions">
+      <button class="btn-secondary" onclick="closeConfirm()">Cancel</button>
+      <button class="btn-danger" id="confirm-ok" onclick="">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<!-- Lightbox -->
+<div class="lightbox-overlay" id="lightbox" onclick="closeLightbox()">
+  <img id="lightbox-img" src="" alt="" />
+</div>
+
+<!-- Toast Container -->
+<div class="toast-container" id="toast-container"></div>
+
+<script>
+// ── Config ────────────────────────────────────────────────────────────────────
+const API = 'http://localhost:7430/api';
+
+// ── State ─────────────────────────────────────────────────────────────────────
+let allWorkspaces = [];
+let currentWorkspace = null;
+let currentRevisePoints = [];
+let dirtyRPs = {}; // {rpId: true}
+let editingWorkspace = false;
+let autosaveTimer = null;
+let pollTimer = null;
+let activePasteTarget = null; // {rpId, role}
+
+// ── Utility ───────────────────────────────────────────────────────────────────
+const $ = id => document.getElementById(id);
+
+function fmt(dt) {
+  if (!dt) return '—';
+  const d = new Date(dt.endsWith('Z') ? dt : dt + 'Z');
+  return d.toLocaleString('en-GB', { year:'numeric', month:'short', day:'2-digit', hour:'2-digit', minute:'2-digit' });
+}
+function fmtShort(dt) {
+  if (!dt) return '—';
+  const d = new Date(dt.endsWith('Z') ? dt : dt + 'Z');
+  return d.toLocaleDateString('en-GB', { year:'numeric', month:'short', day:'2-digit' });
+}
+
+function esc(str) {
+  return (str||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function toast(msg, type='info', duration=3000) {
+  const icons = { success:'✅', error:'❌', info:'ℹ️' };
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.innerHTML = `<span class="toast-icon">${icons[type]||'ℹ️'}</span><span class="toast-msg">${esc(msg)}</span>`;
+  $('toast-container').appendChild(el);
+  setTimeout(() => el.remove(), duration);
+}
+
+// ── Autosave UI ───────────────────────────────────────────────────────────────
+function setAutosave(state) {
+  const dot = $('autosave-dot');
+  const lbl = $('autosave-label');
+  dot.className = 'autosave-dot ' + state;
+  if (state === 'saved') lbl.textContent = 'All changes saved';
+  else if (state === 'saving') lbl.textContent = 'Saving…';
+  else lbl.textContent = 'Unsaved changes';
+}
+
+function markDirty(rpId) {
+  dirtyRPs[rpId] = true;
+  setAutosave('dirty');
+  clearTimeout(autosaveTimer);
+  autosaveTimer = setTimeout(flushDirty, 5000);
+}
+
+async function flushDirty() {
+  const ids = Object.keys(dirtyRPs);
+  if (ids.length === 0) return;
+  setAutosave('saving');
+  for (const id of ids) {
+    await saveRevisePoint(parseInt(id), true);
+  }
+  dirtyRPs = {};
+  setAutosave('saved');
+}
+
+// ── API calls ─────────────────────────────────────────────────────────────────
+async function apiFetch(path, opts={}) {
+  const res = await fetch(API + path, {
+    headers: { 'Content-Type': 'application/json', ...opts.headers },
+    ...opts,
+  });
+  if (!res.ok) {
+    let detail = `HTTP ${res.status}`;
+    try { const j = await res.json(); detail = j.detail || detail; } catch(e){}
+    throw new Error(detail);
+  }
+  if (res.status === 204) return null;
+  return res.json();
+}
+
+// ── Load All Workspaces ───────────────────────────────────────────────────────
+async function loadWorkspaces() {
+  try {
+    allWorkspaces = await apiFetch('/workspaces');
+    renderSidebar();
+    renderHomeGrid();
+  } catch(e) {
+    toast('Failed to load workspaces: ' + e.message, 'error');
+  }
+}
+
+// ── Sidebar ───────────────────────────────────────────────────────────────────
+function renderSidebar(filter='') {
+  const list = $('sidebar-list');
+  const filtered = filter
+    ? allWorkspaces.filter(w => w.name.toLowerCase().includes(filter.toLowerCase()))
+    : allWorkspaces;
+
+  if (filtered.length === 0) {
+    list.innerHTML = `<div class="no-workspaces"><div class="icon">📂</div>${filter ? 'No matches' : 'No workspaces yet'}</div>`;
+    return;
+  }
+  list.innerHTML = filtered.map(w => {
+    const active = currentWorkspace && currentWorkspace.id === w.id ? 'active' : '';
+    return `<div class="workspace-item ${active}" onclick="openWorkspace(${w.id})">
+      <div class="ws-icon">📋</div>
+      <div class="ws-name" title="${esc(w.name)}">${esc(w.name)}</div>
+    </div>`;
+  }).join('');
+}
+
+function filterWorkspaces(val) {
+  renderSidebar(val);
+}
+
+// ── Home Grid ─────────────────────────────────────────────────────────────────
+function renderHomeGrid() {
+  const grid = $('home-grid');
+  if (allWorkspaces.length === 0) {
+    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1">
+      <div class="empty-icon">📋</div>
+      <div class="empty-title">No workspaces yet</div>
+      <div class="empty-desc">Create your first workspace to start reviewing documents.</div>
+      <button class="btn-primary" onclick="openNewWorkspaceModal()">+ New Workspace</button>
+    </div>`;
+    return;
+  }
+  grid.innerHTML = allWorkspaces.map(w => `
+    <div class="ws-card" onclick="openWorkspace(${w.id})">
+      <div class="ws-card-header">
+        <div class="ws-card-name">${esc(w.name)}</div>
+        <div class="ws-card-actions" onclick="event.stopPropagation()">
+          <button class="btn-icon" title="Edit" onclick="openEditWorkspaceModal(${w.id})">✏️</button>
+          <button class="btn-icon danger" title="Delete" onclick="deleteWorkspaceFromCard(${w.id}, '${esc(w.name)}')">🗑</button>
+        </div>
+      </div>
+      <div class="ws-card-meta">
+        <div class="meta-row"><span class="meta-label">Reviewer</span><span class="meta-value">${esc(w.review_by||'—')}</span></div>
+        <div class="meta-row"><span class="meta-label">Reviser</span><span class="meta-value">${esc(w.revise_by||'—')}</span></div>
+      </div>
+      <div class="ws-card-footer">
+        <span class="ws-card-points">Click to open</span>
+        <span class="ws-card-date">${fmtShort(w.updated_at)}</span>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ── New Workspace Modal ───────────────────────────────────────────────────────
+function openNewWorkspaceModal() {
+  $('modal-ws-title').textContent = 'New Workspace';
+  $('modal-ws-name').value = '';
+  $('modal-ws-reviewer').value = '';
+  $('modal-ws-reviser').value = '';
+  $('modal-ws-error').textContent = '';
+  $('modal-ws-error').classList.remove('visible');
+  $('modal-workspace')._editId = null;
+  openModal('modal-workspace');
+  setTimeout(() => $('modal-ws-name').focus(), 80);
+}
+
+function openEditWorkspaceModal(wsId, evt) {
+  if (evt) evt.stopPropagation();
+  const ws = allWorkspaces.find(w => w.id === wsId);
+  if (!ws) return;
+  $('modal-ws-title').textContent = 'Edit Workspace';
+  $('modal-ws-name').value = ws.name;
+  $('modal-ws-reviewer').value = ws.review_by || '';
+  $('modal-ws-reviser').value = ws.revise_by || '';
+  $('modal-ws-error').textContent = '';
+  $('modal-ws-error').classList.remove('visible');
+  $('modal-workspace')._editId = wsId;
+  openModal('modal-workspace');
+  setTimeout(() => $('modal-ws-name').focus(), 80);
+}
+
+function clearModalError() {
+  $('modal-ws-error').classList.remove('visible');
+}
+
+async function submitWorkspaceModal() {
+  const name = $('modal-ws-name').value.trim();
+  const review_by = $('modal-ws-reviewer').value.trim() || null;
+  const revise_by = $('modal-ws-reviser').value.trim() || null;
+
+  if (!name) {
+    showModalError('Workspace name is required.');
+    return;
+  }
+
+  const editId = $('modal-workspace')._editId;
+  try {
+    if (editId) {
+      await apiFetch(`/workspaces/${editId}`, {
+        method: 'PUT',
+        body: JSON.stringify({ name, review_by, revise_by }),
+      });
+      toast('Workspace updated.', 'success');
+    } else {
+      await apiFetch('/workspaces', {
+        method: 'POST',
+        body: JSON.stringify({ name, review_by, revise_by }),
+      });
+      toast('Workspace created.', 'success');
+    }
+    closeModal('modal-workspace');
+    await loadWorkspaces();
+    if (editId && currentWorkspace && currentWorkspace.id === editId) {
+      await openWorkspace(editId);
+    }
+  } catch(e) {
+    showModalError(e.message);
+  }
+}
+
+function showModalError(msg) {
+  $('modal-ws-error').textContent = msg;
+  $('modal-ws-error').classList.add('visible');
+}
+
+function openModal(id) { $(id).classList.add('active'); }
+function closeModal(id) { $(id).classList.remove('active'); }
+
+// ── Open Workspace Detail ─────────────────────────────────────────────────────
+async function openWorkspace(wsId) {
+  try {
+    const ws = await apiFetch(`/workspaces/${wsId}`);
+    currentWorkspace = ws;
+    currentRevisePoints = ws.revise_points || [];
+    dirtyRPs = {};
+    setAutosave('saved');
+
+    // Update sidebar
+    renderSidebar($('sidebar-search').value);
+
+    // Show detail view
+    $('view-home').classList.add('hidden');
+    $('view-workspace').classList.add('active');
+
+    // Render header
+    $('ws-detail-name').textContent = ws.name;
+    $('ws-detail-name-input').value = ws.name;
+    $('ws-meta-reviewer').textContent = ws.review_by || '—';
+    $('ws-input-reviewer').value = ws.review_by || '';
+    $('ws-meta-reviser').textContent = ws.revise_by || '—';
+    $('ws-input-reviser').value = ws.revise_by || '';
+
+    cancelEditWorkspace();
+    renderRevisePoints();
+
+    // Start polling
+    clearInterval(pollTimer);
+    pollTimer = setInterval(pollWorkspace, 10000);
+
+  } catch(e) {
+    toast('Failed to open workspace: ' + e.message, 'error');
+  }
+}
+
+function goHome() {
+  currentWorkspace = null;
+  currentRevisePoints = [];
+  dirtyRPs = {};
+  clearInterval(pollTimer);
+  setAutosave('saved');
+  $('view-workspace').classList.remove('active');
+  $('view-home').classList.remove('hidden');
+  renderSidebar($('sidebar-search').value);
+}
+
+async function pollWorkspace() {
+  if (!currentWorkspace) return;
+  try {
+    const ws = await apiFetch(`/workspaces/${currentWorkspace.id}`);
+    // Only update if no unsaved dirty
+    if (Object.keys(dirtyRPs).length === 0) {
+      currentWorkspace = ws;
+      currentRevisePoints = ws.revise_points || [];
+      // Silently re-render only if something changed
+      renderRevisePoints(true);
+    }
+  } catch(e) { /* silent */ }
+}
+
+// ── Edit Workspace Header ─────────────────────────────────────────────────────
+function toggleEditWorkspace() {
+  editingWorkspace = true;
+  $('ws-detail-name').style.display = 'none';
+  $('ws-detail-name-input').style.display = '';
+  $('ws-meta-reviewer').style.display = 'none';
+  $('ws-input-reviewer').style.display = '';
+  $('ws-meta-reviser').style.display = 'none';
+  $('ws-input-reviser').style.display = '';
+  $('btn-edit-ws').style.display = 'none';
+  $('btn-save-ws').style.display = '';
+  $('btn-cancel-ws').style.display = '';
+  $('ws-detail-name-input').focus();
+}
+
+function cancelEditWorkspace() {
+  editingWorkspace = false;
+  $('ws-detail-name').style.display = '';
+  $('ws-detail-name-input').style.display = 'none';
+  $('ws-meta-reviewer').style.display = '';
+  $('ws-input-reviewer').style.display = 'none';
+  $('ws-meta-reviser').style.display = '';
+  $('ws-input-reviser').style.display = 'none';
+  $('btn-edit-ws').style.display = '';
+  $('btn-save-ws').style.display = 'none';
+  $('btn-cancel-ws').style.display = 'none';
+}
+
+async function saveWorkspace() {
+  const name = $('ws-detail-name-input').value.trim();
+  const review_by = $('ws-input-reviewer').value.trim() || null;
+  const revise_by = $('ws-input-reviser').value.trim() || null;
+  if (!name) { toast('Workspace name cannot be empty.', 'error'); return; }
+  try {
+    const updated = await apiFetch(`/workspaces/${currentWorkspace.id}`, {
+      method: 'PUT',
+      body: JSON.stringify({ name, review_by, revise_by }),
+    });
+    currentWorkspace = { ...currentWorkspace, ...updated };
+    $('ws-detail-name').textContent = updated.name;
+    $('ws-meta-reviewer').textContent = updated.review_by || '—';
+    $('ws-meta-reviser').textContent = updated.revise_by || '—';
+    cancelEditWorkspace();
+    await loadWorkspaces();
+    renderSidebar($('sidebar-search').value);
+    toast('Workspace saved.', 'success');
+  } catch(e) {
+    toast(e.message, 'error');
+  }
+}
+
+function deleteWorkspacePrompt() {
+  showConfirm(
+    'Delete Workspace',
+    `Delete "${currentWorkspace.name}"? This will permanently remove all revise points and images.`,
+    async () => {
+      try {
+        await apiFetch(`/workspaces/${currentWorkspace.id}`, { method: 'DELETE' });
+        toast('Workspace deleted.', 'success');
+        goHome();
+        await loadWorkspaces();
+      } catch(e) { toast(e.message, 'error'); }
+    }
+  );
+}
+
+function deleteWorkspaceFromCard(wsId, wsName) {
+  showConfirm(
+    'Delete Workspace',
+    `Delete "${wsName}"? This will permanently remove all revise points and images.`,
+    async () => {
+      try {
+        await apiFetch(`/workspaces/${wsId}`, { method: 'DELETE' });
+        toast('Workspace deleted.', 'success');
+        if (currentWorkspace && currentWorkspace.id === wsId) goHome();
+        await loadWorkspaces();
+      } catch(e) { toast(e.message, 'error'); }
+    }
+  );
+}
+
+// ── Revise Points ─────────────────────────────────────────────────────────────
+function renderRevisePoints(silent=false) {
+  const list = $('rp-list');
+  $('rp-count').textContent = currentRevisePoints.length;
+
+  // Track which are expanded
+  const expanded = new Set();
+  list.querySelectorAll('.rp-card.expanded').forEach(el => expanded.add(parseInt(el.dataset.id)));
+
+  if (currentRevisePoints.length === 0) {
+    list.innerHTML = `<div class="empty-state" style="padding:40px 20px">
+      <div class="empty-icon" style="font-size:32px">📝</div>
+      <div class="empty-title" style="font-size:15px">No revise points yet</div>
+      <div class="empty-desc" style="font-size:13px">Add revise points to start tracking review feedback.</div>
+    </div>`;
+    return;
+  }
+
+  list.innerHTML = currentRevisePoints.map((rp, i) => buildRPCard(rp, i, expanded.has(rp.id))).join('');
+}
+
+function buildRPCard(rp, i, expanded=false) {
+  const statusOptions = [
+    {val:'waiting_revise', label:'Waiting for Revise'},
+    {val:'waiting_review', label:'Waiting for Review'},
+    {val:'done', label:'Done'},
+  ];
+
+  const reviewerImgs = (rp.images||[]).filter(img => img.uploaded_by === 'reviewer');
+  const reviserImgs  = (rp.images||[]).filter(img => img.uploaded_by === 'reviser');
+
+  return `
+<div class="rp-card ${expanded?'expanded':''}" id="rp-card-${rp.id}" data-id="${rp.id}">
+  <div class="rp-card-header" onclick="toggleRPCard(${rp.id})">
+    <div class="rp-num">#${i+1}</div>
+    <div class="rp-title-text">${esc(rp.title)}</div>
+    <div class="status-badge ${rp.status}">${statusLabel(rp.status)}</div>
+    <span class="rp-chevron">▼</span>
+  </div>
+  <div class="rp-card-body">
+    <div class="rp-body-inner">
+      <div class="rp-controls">
+        <input class="rp-title-edit" id="rp-title-${rp.id}" type="text" value="${esc(rp.title)}" placeholder="Revise point title" oninput="markDirty(${rp.id})" />
+        <select class="status-select" id="rp-status-${rp.id}" onchange="onStatusChange(${rp.id})">
+          ${statusOptions.map(o=>`<option value="${o.val}" ${rp.status===o.val?'selected':''}>${o.label}</option>`).join('')}
+        </select>
+      </div>
+
+      <div class="rp-sections">
+        <!-- Reviewer Section -->
+        <div class="rp-section" id="section-reviewer-${rp.id}">
+          <div class="rp-section-header">
+            <div class="rp-section-icon reviewer">👁</div>
+            <div class="rp-section-title">Reviewer</div>
+            <div class="rp-section-person">${esc(currentWorkspace.review_by||'—')}</div>
+          </div>
+          ${rp.review_date ? `<div class="rp-section-date">Last updated: ${fmt(rp.review_date)}</div>` : ''}
+          <textarea class="comment-textarea" id="rp-reviewer-comment-${rp.id}"
+            placeholder="Reviewer's comment about this revise point…"
+            oninput="markDirty(${rp.id})"
+            onfocus="setPasteTarget(${rp.id},'reviewer')">${esc(rp.reviewer_comment||'')}</textarea>
+          <div class="paste-hint">Click textarea, then paste image with <kbd>Ctrl+V</kbd> / <kbd>⌘V</kbd></div>
+          <div class="img-zone" id="zone-reviewer-${rp.id}"
+            ondragover="event.preventDefault();this.classList.add('dragover')"
+            ondragleave="this.classList.remove('dragover')"
+            ondrop="handleDrop(event,${rp.id},'reviewer')">
+            <input type="file" accept="image/*" multiple onchange="handleFileInput(event,${rp.id},'reviewer')" />
+            <div class="img-zone-text"><strong>📎 Attach Images</strong>Click or drag & drop images</div>
+          </div>
+          <div class="img-gallery" id="gallery-reviewer-${rp.id}">
+            ${reviewerImgs.map(img=>buildImgThumb(img)).join('')}
+          </div>
+        </div>
+
+        <!-- Reviser Section -->
+        <div class="rp-section" id="section-reviser-${rp.id}">
+          <div class="rp-section-header">
+            <div class="rp-section-icon reviser" style="background:var(--purple);color:#fff;border-color:var(--purple)">PIC</div>
+            <div class="rp-section-title">Person in Charge</div>
+            <div class="rp-section-person">${esc(currentWorkspace.revise_by||'—')}</div>
+          </div>
+          ${rp.revise_date ? `<div class="rp-section-date">Last updated: ${fmt(rp.revise_date)}</div>` : ''}
+          <textarea class="comment-textarea" id="rp-reviser-comment-${rp.id}"
+            placeholder="Person in charge confirmation comment…"
+            oninput="markDirty(${rp.id})"
+            onfocus="setPasteTarget(${rp.id},'reviser')">${esc(rp.reviser_comment||'')}</textarea>
+          <div class="paste-hint">Click textarea, then paste image with <kbd>Ctrl+V</kbd> / <kbd>⌘V</kbd></div>
+          <div class="img-zone" id="zone-reviser-${rp.id}"
+            ondragover="event.preventDefault();this.classList.add('dragover')"
+            ondragleave="this.classList.remove('dragover')"
+            ondrop="handleDrop(event,${rp.id},'reviser')">
+            <input type="file" accept="image/*" multiple onchange="handleFileInput(event,${rp.id},'reviser')" />
+            <div class="img-zone-text"><strong>📎 Attach Images</strong>Click or drag & drop images</div>
+          </div>
+          <div class="img-gallery" id="gallery-reviser-${rp.id}">
+            ${reviserImgs.map(img=>buildImgThumb(img)).join('')}
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="rp-footer">
+      <div class="rp-timestamps">
+        <span>Created: ${fmt(rp.created_at)}</span>
+        ${rp.review_date ? `<span>Reviewed: ${fmt(rp.review_date)}</span>` : ''}
+        ${rp.revise_date ? `<span>Revised: ${fmt(rp.revise_date)}</span>` : ''}
+      </div>
+      <div class="rp-footer-actions">
+        <button class="btn-secondary" style="font-size:12px;padding:7px 12px" onclick="deleteRevisePoint(${rp.id})">🗑 Delete</button>
+        <button class="btn-save-rp" onclick="saveRevisePoint(${rp.id})">💾 Save</button>
+      </div>
+    </div>
+  </div>
+</div>`;
+}
+
+function buildImgThumb(img) {
+  return `<div class="img-thumb" id="img-thumb-${img.id}">
+    <img src="${img.image_data}" alt="attachment" onclick="openLightbox('${img.image_data}')" />
+    <button class="img-thumb-delete" title="Delete image" onclick="deleteImage(${img.id},${img.revise_point_id},'${img.uploaded_by}')">✕</button>
+  </div>`;
+}
+
+function statusLabel(s) {
+  return { waiting_revise:'Waiting Revise', waiting_review:'Waiting Review', done:'Done' }[s] || s;
+}
+
+function toggleRPCard(rpId) {
+  const card = $(`rp-card-${rpId}`);
+  card.classList.toggle('expanded');
+}
+
+function onStatusChange(rpId) {
+  markDirty(rpId);
+  // Update badge immediately
+  const rp = currentRevisePoints.find(r => r.id === rpId);
+  const newStatus = $(`rp-status-${rpId}`).value;
+  const badge = $(`rp-card-${rpId}`).querySelector('.status-badge');
+  badge.className = 'status-badge ' + newStatus;
+  badge.textContent = statusLabel(newStatus);
+}
+
+// ── Add Revise Point ──────────────────────────────────────────────────────────
+async function addRevisePoint() {
+  const title = `Revise Point ${currentRevisePoints.length + 1}`;
+  try {
+    const rp = await apiFetch(`/workspaces/${currentWorkspace.id}/revise-points`, {
+      method: 'POST',
+      body: JSON.stringify({ title, status: 'waiting_revise' }),
+    });
+    rp.images = [];
+    currentRevisePoints.push(rp);
+    renderRevisePoints();
+    // Auto-expand new card
+    const card = $(`rp-card-${rp.id}`);
+    if (card) {
+      card.classList.add('expanded');
+      card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      setTimeout(() => $(`rp-title-${rp.id}`)?.focus(), 200);
+    }
+    toast('Revise point added.', 'success');
+  } catch(e) {
+    toast('Failed to add revise point: ' + e.message, 'error');
+  }
+}
+
+// ── Save Revise Point ─────────────────────────────────────────────────────────
+async function saveRevisePoint(rpId, silent=false) {
+  const rp = currentRevisePoints.find(r => r.id === rpId);
+  if (!rp) return;
+  const title = $(`rp-title-${rpId}`)?.value?.trim() || rp.title;
+  const status = $(`rp-status-${rpId}`)?.value || rp.status;
+  const reviewer_comment = $(`rp-reviewer-comment-${rpId}`)?.value || '';
+  const reviser_comment  = $(`rp-reviser-comment-${rpId}`)?.value || '';
+
+  const payload = { title, status };
+  if (reviewer_comment !== (rp.reviewer_comment||'')) payload.reviewer_comment = reviewer_comment;
+  if (reviser_comment  !== (rp.reviser_comment||''))  payload.reviser_comment  = reviser_comment;
+
+  try {
+    const updated = await apiFetch(`/revise-points/${rpId}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    });
+    // Update local state
+    const idx = currentRevisePoints.findIndex(r => r.id === rpId);
+    if (idx !== -1) {
+      currentRevisePoints[idx] = { ...currentRevisePoints[idx], ...updated };
+    }
+    // Update header card badge & title
+    const badge = $(`rp-card-${rpId}`)?.querySelector('.status-badge');
+    if (badge) { badge.className = 'status-badge ' + updated.status; badge.textContent = statusLabel(updated.status); }
+    const titleEl = $(`rp-card-${rpId}`)?.querySelector('.rp-title-text');
+    if (titleEl) titleEl.textContent = updated.title;
+
+    delete dirtyRPs[rpId];
+    if (!silent) toast('Saved.', 'success');
+  } catch(e) {
+    if (!silent) toast('Save failed: ' + e.message, 'error');
+  }
+}
+
+// ── Delete Revise Point ───────────────────────────────────────────────────────
+function deleteRevisePoint(rpId) {
+  const rp = currentRevisePoints.find(r => r.id === rpId);
+  showConfirm('Delete Revise Point', `Delete "${rp?.title}"? This cannot be undone.`, async () => {
+    try {
+      await apiFetch(`/revise-points/${rpId}`, { method: 'DELETE' });
+      currentRevisePoints = currentRevisePoints.filter(r => r.id !== rpId);
+      delete dirtyRPs[rpId];
+      renderRevisePoints();
+      toast('Revise point deleted.', 'success');
+    } catch(e) { toast(e.message, 'error'); }
+  });
+}
+
+// ── Images ────────────────────────────────────────────────────────────────────
+function setPasteTarget(rpId, role) {
+  activePasteTarget = { rpId, role };
+}
+
+async function uploadImageBase64(rpId, role, base64) {
+  try {
+    const img = await apiFetch(`/revise-points/${rpId}/images`, {
+      method: 'POST',
+      body: JSON.stringify({ uploaded_by: role, image_data: base64 }),
+    });
+    // Add to local state
+    const rp = currentRevisePoints.find(r => r.id === rpId);
+    if (rp) rp.images = [...(rp.images||[]), img];
+    // Add thumb to gallery
+    const gallery = $(`gallery-${role}-${rpId}`);
+    if (gallery) {
+      const div = document.createElement('div');
+      div.innerHTML = buildImgThumb(img);
+      gallery.appendChild(div.firstElementChild);
+    }
+    toast('Image uploaded.', 'success');
+  } catch(e) {
+    toast('Image upload failed: ' + e.message, 'error');
+  }
+}
+
+function fileToBase64(file) {
+  return new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload = () => res(r.result);
+    r.onerror = () => rej(new Error('Read failed'));
+    r.readAsDataURL(file);
+  });
+}
+
+async function handleFileInput(event, rpId, role) {
+  const files = Array.from(event.target.files);
+  for (const file of files) {
+    if (!file.type.startsWith('image/')) continue;
+    const b64 = await fileToBase64(file);
+    await uploadImageBase64(rpId, role, b64);
+  }
+  event.target.value = '';
+}
+
+async function handleDrop(event, rpId, role) {
+  event.preventDefault();
+  const zone = $(`zone-${role}-${rpId}`);
+  if (zone) zone.classList.remove('dragover');
+  const files = Array.from(event.dataTransfer.files);
+  for (const file of files) {
+    if (!file.type.startsWith('image/')) continue;
+    const b64 = await fileToBase64(file);
+    await uploadImageBase64(rpId, role, b64);
+  }
+}
+
+async function deleteImage(imgId, rpId, role) {
+  try {
+    await apiFetch(`/images/${imgId}`, { method: 'DELETE' });
+    const rp = currentRevisePoints.find(r => r.id === rpId);
+    if (rp) rp.images = (rp.images||[]).filter(i => i.id !== imgId);
+    const thumb = $(`img-thumb-${imgId}`);
+    if (thumb) thumb.remove();
+    toast('Image deleted.', 'success');
+  } catch(e) { toast(e.message, 'error'); }
+}
+
+// Clipboard paste
+document.addEventListener('paste', async (event) => {
+  if (!activePasteTarget) return;
+  const { rpId, role } = activePasteTarget;
+  const items = Array.from(event.clipboardData.items || []);
+  const imageItems = items.filter(item => item.type.startsWith('image/'));
+  if (imageItems.length === 0) return;
+  event.preventDefault();
+  for (const item of imageItems) {
+    const file = item.getAsFile();
+    if (!file) continue;
+    const b64 = await fileToBase64(file);
+    await uploadImageBase64(rpId, role, b64);
+  }
+});
+
+// ── Lightbox ──────────────────────────────────────────────────────────────────
+function openLightbox(src) {
+  $('lightbox-img').src = src;
+  $('lightbox').classList.add('active');
+}
+function closeLightbox() {
+  $('lightbox').classList.remove('active');
+  $('lightbox-img').src = '';
+}
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    closeLightbox();
+    closeModal('modal-workspace');
+    closeConfirm();
+  }
+});
+
+// ── Export ────────────────────────────────────────────────────────────────────
+function exportWorkspace() {
+  if (!currentWorkspace) return;
+  window.location.href = `${API}/workspaces/${currentWorkspace.id}/export`;
+}
+
+// ── Confirm Dialog ────────────────────────────────────────────────────────────
+let confirmCallback = null;
+function showConfirm(title, msg, cb) {
+  $('confirm-title').textContent = title;
+  $('confirm-msg').textContent = msg;
+  confirmCallback = cb;
+  $('confirm-overlay').classList.add('active');
+}
+function closeConfirm() {
+  $('confirm-overlay').classList.remove('active');
+  confirmCallback = null;
+}
+$('confirm-ok').addEventListener('click', () => {
+  if (confirmCallback) confirmCallback();
+  closeConfirm();
+});
+
+// ── Beforeunload ──────────────────────────────────────────────────────────────
+window.addEventListener('beforeunload', (e) => {
+  if (Object.keys(dirtyRPs).length > 0) {
+    e.preventDefault();
+    e.returnValue = 'You have unsaved changes.';
+  }
+});
+
+// ── Keyboard Enter in modal ───────────────────────────────────────────────────
+$('modal-ws-name').addEventListener('keydown', e => { if (e.key==='Enter') submitWorkspaceModal(); });
+$('ws-detail-name-input').addEventListener('keydown', e => { if (e.key==='Enter') saveWorkspace(); });
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+loadWorkspaces();
+</script>
+</body>
+</html>
